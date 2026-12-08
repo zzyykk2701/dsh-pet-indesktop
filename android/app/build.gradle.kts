@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val signingStoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+val signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val stableSigningReady = !signingStoreFile.isNullOrBlank() &&
+    !signingStorePassword.isNullOrBlank() &&
+    !signingKeyAlias.isNullOrBlank()
+
 android {
     namespace = "io.github.dshpet.mobile"
     compileSdk = 36
@@ -23,6 +30,24 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/petAssets"))
     sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/petRes"))
+    signingConfigs {
+        if (stableSigningReady) {
+            create("stable") {
+                storeFile = file(signingStoreFile!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingStorePassword
+                storeType = "pkcs12"
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (stableSigningReady) {
+                signingConfig = signingConfigs.getByName("stable")
+            }
+        }
+    }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
