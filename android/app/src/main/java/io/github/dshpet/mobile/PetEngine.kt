@@ -35,7 +35,8 @@ object ThrowMath {
 
 /** The service owns the clock; this model has no threads, Android calls, or I/O. */
 class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Default) {
-    private val groups = clips.groupBy { it.group }
+    private val allClips = clips
+    private val groups = allClips.groupBy { it.group }
     var clip: ClipSpec = groups.getValue("idle").first()
         private set
     var mode = PetMode.IDLE
@@ -108,7 +109,7 @@ class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Defau
     private fun pick(group: String) = groups.getValue(group).random(random)
 
     private fun pickNamed(name: String, fallbackGroup: String): ClipSpec =
-        clips.firstOrNull { it.name == name } ?: pick(fallbackGroup)
+        allClips.firstOrNull { it.name == name } ?: pick(fallbackGroup)
     private fun enter(next: PetMode, animation: ClipSpec) {
         mode = next; clip = animation; elapsed = 0.0
     }
@@ -120,7 +121,7 @@ class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Defau
     fun pet() {
         vx = 0.0; vy = 0.0; pendingMove = null
         val names = listOf("点击回应-挠痒咯咯笑", "点击回应-开心跃动", "点击回应-害羞惊讶")
-        val choices = names.mapNotNull { name -> clips.firstOrNull { it.name == name } }
+        val choices = names.mapNotNull { name -> allClips.firstOrNull { it.name == name } }
         enter(PetMode.PET, choices.randomOrNull(random) ?: pick("click"))
     }
     fun beginDrag() { vx = 0.0; vy = 0.0; pendingMove = null; enter(PetMode.DRAG, pick("drag")) }
