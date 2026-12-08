@@ -9,11 +9,31 @@ class PetEngineTest {
         ClipSpec("turn", "turn", 24.0, 12),
         ClipSpec("walk", "move", 24.0, 24, stride = 120.0),
         ClipSpec("click", "click", 24.0, 12),
+        ClipSpec("pet-tickle", "click", 24.0, 12, name = "点击回应-挠痒咯咯笑"),
+        ClipSpec("pet-happy", "click", 24.0, 12, name = "点击回应-开心跃动"),
+        ClipSpec("pet-shy", "click", 24.0, 12, name = "点击回应-害羞惊讶"),
         ClipSpec("drag", "drag", 24.0, 24),
     )
     private fun engine() = PetEngine(clips, random = kotlin.random.Random(7)).apply {
         resize(300.0, 600.0)
         restorePosition(.5, .5)
+    }
+
+    @Test fun petSelectsOneOfThreeDedicatedAnimations() {
+        val expected = setOf(
+            "点击回应-挠痒咯咯笑",
+            "点击回应-开心跃动",
+            "点击回应-害羞惊讶",
+        )
+        val e = engine()
+        val actual = mutableSetOf<String>()
+        repeat(60) {
+            e.pet()
+            assertEquals(PetMode.PET, e.mode)
+            assertTrue("Unexpected pet animation: ${e.clip.name}", e.clip.name in expected)
+            actual += e.clip.name
+        }
+        assertEquals(expected, actual)
     }
 
     @Test fun clickPlaysOnceThenReturnsToIdle() {
