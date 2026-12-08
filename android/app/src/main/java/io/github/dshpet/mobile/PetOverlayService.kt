@@ -612,6 +612,7 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
 
     override fun onPetted(petId: Int) {
         surfaces[petId]?.let {
+            it.handle.engine.pet()
             registry?.onEvent(PetEvent.Petted(it.handle))
             render(it)
         }
