@@ -14,6 +14,7 @@ class RecordingListener : PetView.Listener {
     var pressed = 0
     var released = 0
     var clicked = 0
+    var petted = 0
     var menu = 0
 
     override fun onChanged(petId: Int) {
@@ -30,6 +31,10 @@ class RecordingListener : PetView.Listener {
 
     override fun onClicked(petId: Int) {
         clicked++
+    }
+
+    override fun onPetted(petId: Int) {
+        petted++
     }
 
     override fun onMenu(petId: Int) {

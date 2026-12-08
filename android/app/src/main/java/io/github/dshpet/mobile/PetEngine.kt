@@ -7,7 +7,7 @@ import kotlin.math.min
 import kotlin.math.tanh
 import kotlin.random.Random
 
-enum class PetMode { IDLE, TURN, MOVE, CLICK, DRAG, THROWN }
+enum class PetMode { IDLE, TURN, MOVE, CLICK, PET, DRAG, THROWN }
 
 data class ThrowStep(val x: Double, val y: Double, val vx: Double, val vy: Double, val bounced: Boolean)
 
@@ -106,6 +106,9 @@ class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Defau
     }
 
     private fun pick(group: String) = groups.getValue(group).random(random)
+
+    private fun pickNamed(name: String, fallbackGroup: String): ClipSpec =
+        clips.firstOrNull { it.name == name } ?: pick(fallbackGroup)
     private fun enter(next: PetMode, animation: ClipSpec) {
         mode = next; clip = animation; elapsed = 0.0
     }
@@ -114,6 +117,12 @@ class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Defau
         enter(PetMode.IDLE, pick("idle"))
     }
     fun click() { vx = 0.0; vy = 0.0; pendingMove = null; enter(PetMode.CLICK, pick("click")) }
+    fun pet() {
+        vx = 0.0; vy = 0.0; pendingMove = null
+        val names = listOf("点击回应-挠痒咯咯笑", "点击回应-开心跃动", "点击回应-害羞惊讶")
+        val choices = names.mapNotNull { name -> clips.firstOrNull { it.name == name } }
+        enter(PetMode.PET, choices.randomOrNull(random) ?: pick("click"))
+    }
     fun beginDrag() { vx = 0.0; vy = 0.0; pendingMove = null; enter(PetMode.DRAG, pick("drag")) }
     fun cancelDrag() { if (mode == PetMode.DRAG) idle() }
     fun dragTo(bodyX: Double, bodyY: Double) {
@@ -159,7 +168,7 @@ class PetEngine(clips: List<ClipSpec>, private val random: Random = Random.Defau
                 x = (moveStart + (moveTarget - moveStart) * progress).coerceIn(0.0, right)
                 if (elapsed >= clip.duration) idle()
             }
-            PetMode.CLICK -> if (elapsed >= clip.duration) idle()
+            PetMode.CLICK, PetMode.PET -> if (elapsed >= clip.duration) idle()
             PetMode.TURN -> if (elapsed >= clip.duration) {
                 val next = pendingMove
                 if (next != null && wander) {

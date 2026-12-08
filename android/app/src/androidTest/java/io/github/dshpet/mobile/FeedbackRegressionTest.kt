@@ -155,4 +155,43 @@ class FeedbackRegressionTest {
             assertTrue(store.options().collision)
         } finally { store.reset() }
     }
+
+    @Test
+    fun shortBackAndForthStrokeTriggersPetNotClickOrDrag() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val engine = PetEngine(listOf(
+                    ClipSpec("idle", "idle", 24.0, 1),
+                    ClipSpec("click", "click", 24.0, 1),
+                    ClipSpec("drag", "drag", 24.0, 1)
+                ))
+                val listener = RecordingListener()
+                val view = PetView(activity, 0, engine, listener)
+                activity.setContentView(view)
+
+                val slop = android.view.ViewConfiguration.get(activity).scaledTouchSlop
+                val step = slop * 1.2f
+                val start = android.os.SystemClock.uptimeMillis()
+
+                fun send(action: Int, x: Float, offset: Long) {
+                    val event = android.view.MotionEvent.obtain(
+                        start, start + offset, action, x, 40f, 0
+                    )
+                    view.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+
+                send(android.view.MotionEvent.ACTION_DOWN, 40f, 0)
+                send(android.view.MotionEvent.ACTION_MOVE, 40f + step, 20)
+                send(android.view.MotionEvent.ACTION_MOVE, 40f, 40)
+                send(android.view.MotionEvent.ACTION_MOVE, 40f + step, 60)
+                send(android.view.MotionEvent.ACTION_MOVE, 40f, 80)
+                send(android.view.MotionEvent.ACTION_UP, 40f, 100)
+
+                assertEquals(1, listener.petted)
+                assertEquals(0, listener.clicked)
+                assertEquals(PetMode.PET, engine.mode)
+            }
+        }
+    }
 }

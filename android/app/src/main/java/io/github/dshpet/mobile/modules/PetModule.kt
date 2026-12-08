@@ -58,6 +58,8 @@ sealed class PetEvent {
 
     data class Clicked(override val pet: PetHandle) : PetEvent()
 
+    data class Petted(override val pet: PetHandle) : PetEvent()
+
     data class Spawned(override val pet: PetHandle) : PetEvent()
 
     data class Exited(override val pet: PetHandle) : PetEvent()

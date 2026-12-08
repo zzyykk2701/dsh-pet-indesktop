@@ -610,6 +610,13 @@ class PetOverlayService : Service(), Choreographer.FrameCallback, ModuleHost, Pe
         }
     }
 
+    override fun onPetted(petId: Int) {
+        surfaces[petId]?.let {
+            registry?.onEvent(PetEvent.Petted(it.handle))
+            render(it)
+        }
+    }
+
     override fun onMenu(petId: Int) {
         showActions(petId)
     }

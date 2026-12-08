@@ -38,6 +38,7 @@ class PetView(
         fun onReleased(petId: Int)
 
         fun onClicked(petId: Int)
+        fun onPetted(petId: Int)
 
         fun onMenu(petId: Int)
     }
@@ -55,6 +56,9 @@ class PetView(
     private var tracker: VelocityTracker? = null
     private var downX = 0f
     private var downY = 0f
+    private var previousX = 0f
+    private var previousY = 0f
+    private var strokeDistance = 0f
     private var originX = 0.0
     private var originY = 0.0
     private var moved = false
@@ -177,6 +181,8 @@ class PetView(
                 tracker = VelocityTracker.obtain()
                 trackScreenMovement(event)
                 downX = event.rawX; downY = event.rawY
+                previousX = downX; previousY = downY
+                strokeDistance = 0f
                 originX = engine.x; originY = engine.y
                 moved = false; menuOpened = false
                 releaseVelocityX = 0f; releaseVelocityY = 0f; lastMoveTime = event.eventTime
@@ -195,9 +201,15 @@ class PetView(
                 lastMoveTime = event.eventTime
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
-                if (hypot(dx, dy) > ViewConfiguration.get(context).scaledTouchSlop) {
-                    moved = true
+                strokeDistance += hypot(event.rawX - previousX, event.rawY - previousY)
+                previousX = event.rawX
+                previousY = event.rawY
+                val slop = ViewConfiguration.get(context).scaledTouchSlop
+                if (strokeDistance > slop || hypot(dx, dy) > slop) {
                     removeCallbacks(longPress)
+                }
+                if (hypot(dx, dy) > slop * 2.5f) {
+                    moved = true
                 }
                 if (moved) {
                     engine.dragTo(originX + dx / renderScale, originY + dy / renderScale)
@@ -218,6 +230,11 @@ class PetView(
                         lastGesture = "release vx=$vx vy=$vy age_ms=$age"
                         engine.release(vx, vy)
                         listener.onReleased(petId)
+                    } else if (strokeDistance >= ViewConfiguration.get(context).scaledTouchSlop * 2.0f) {
+                        engine.pet()
+                        squash()
+                        lastGesture = "pet distance=$strokeDistance"
+                        listener.onPetted(petId)
                     } else performClick()
                 }
                 finishGesture()
